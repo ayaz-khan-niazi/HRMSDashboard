@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HRMS Executive Intelligence Dashboard | May 2026</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  :root {
+    --navy: #0D2B55; --teal: #0B7285; --teal-lt: #D0ECF0;
+    --blue: #185FA5; --blue-lt: #E6F1FB; --blue-mid: #378ADD;
+    --green: #3B6D11; --green-lt: #EAF3DE; --green-mid: #1D9E75;
+    --amber: #854F0B; --amber-lt: #FAEEDA; --amber-mid: #EF9F27;
+    --red: #A32D2D; --red-lt: #FCEBEB; --red-mid: #E24B4A;
+    --purple: #534AB7; --purple-lt: #EEEDFE;
+    --grey-lt: #F5F5F5; --grey-med: #E0E0E0; --grey-txt: #666;
+    --white: #ffffff; --black: #1A1A1A;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #F0F2F5; color: var(--black); font-size: 13px; }
+  .db { max-width: 1400px; margin: 0 auto; padding: 16px; }
+
+  /* Header */
+  .header { background: var(--navy); border-radius: 10px; padding: 16px 24px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; flex-wrap: wrap; gap: 8px; }
+  .header h1 { font-size: 18px; font-weight: 600; color: white; }
+  .header p { font-size: 12px; color: rgba(255,255,255,0.7); margin-top: 2px; }
+  .live { font-size: 11px; font-weight: 600; padding: 4px 12px; border-radius: 20px; background: var(--green-lt); color: var(--green); }
+
+  /* Section label */
+  .sec-lbl { font-size: 10px; font-weight: 600; letter-spacing: .08em; color: var(--grey-txt); text-transform: uppercase; padding: 6px 10px; background: var(--grey-lt); border-radius: 6px; margin: 14px 0 8px; }
+
+  /* AI Panel */
+  .ai-panel { background: var(--blue-lt); border: 1px solid #85B7EB; border-radius: 10px; padding: 12px 16px; margin-bottom: 14px; }
+  .ai-hdr { font-size: 10px; font-weight: 700; color: var(--blue); text-transform: uppercase; letter-spacing: .07em; margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
+  .ai-hdr::before { content: '🧠'; }
+  .ai-items { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 6px; }
+  .ai-item { font-size: 12px; color: var(--blue); display: flex; gap: 7px; align-items: flex-start; }
+  .ai-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--blue-mid); flex-shrink: 0; margin-top: 4px; }
+
+  /* KPI row */
+  .kpi-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-bottom: 14px; }
+  .kpi { background: white; border-radius: 10px; padding: 14px 16px; border: 1px solid var(--grey-med); }
+  .kpi .icon { font-size: 18px; margin-bottom: 6px; }
+  .kpi .lbl { font-size: 10px; color: var(--grey-txt); margin-bottom: 5px; }
+  .kpi .val { font-size: 22px; font-weight: 700; color: var(--black); line-height: 1; }
+  .kpi .sub { font-size: 11px; margin-top: 5px; display: flex; align-items: center; gap: 4px; }
+  .t-up { color: var(--green); } .t-dn { color: var(--red); } .t-neu { color: var(--grey-txt); }
+  .dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+  .d-g { background: var(--green-mid); } .d-r { background: var(--red-mid); } .d-n { background: #aaa; } .d-a { background: var(--amber-mid); }
+
+  /* Risk panel */
+  .risk-panel { background: white; border-radius: 10px; border: 1px solid var(--grey-med); overflow: hidden; margin-bottom: 14px; }
+  .risk-hdr { padding: 10px 16px; font-size: 12px; font-weight: 600; background: var(--grey-lt); border-bottom: 1px solid var(--grey-med); }
+  .risk-item { display: flex; align-items: flex-start; gap: 12px; padding: 10px 16px; border-bottom: 1px solid var(--grey-med); }
+  .risk-item:last-child { border-bottom: none; }
+  .risk-badge { font-size: 10px; font-weight: 700; padding: 3px 10px; border-radius: 20px; white-space: nowrap; min-width: 64px; text-align: center; }
+  .rb-red { background: var(--red-lt); color: var(--red); }
+  .rb-amber { background: var(--amber-lt); color: var(--amber); }
+  .rb-green { background: var(--green-lt); color: var(--green); }
+  .risk-text { font-size: 12px; font-weight: 600; color: var(--black); }
+  .risk-action { font-size: 11px; color: var(--grey-txt); margin-top: 2px; }
+
+  /* Cards grid */
+  .two-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; margin-bottom: 12px; }
+  .three-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 12px; }
+  .card { background: white; border-radius: 10px; border: 1px solid var(--grey-med); padding: 16px; }
+  .card-hdr { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .card-title { font-size: 12px; font-weight: 600; color: var(--black); }
+  .pill { font-size: 10px; font-weight: 600; padding: 2px 9px; border-radius: 20px; }
+  .p-red { background: var(--red-lt); color: var(--red); }
+  .p-amber { background: var(--amber-lt); color: var(--amber); }
+  .p-green { background: var(--green-lt); color: var(--green); }
+  .p-blue { background: var(--blue-lt); color: var(--blue); }
+
+  /* Bar rows */
+  .bar-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 11px; }
+  .bar-lbl { min-width: 90px; color: var(--grey-txt); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bar-wrap { flex: 1; height: 6px; background: var(--grey-med); border-radius: 3px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 3px; transition: width 1s ease; }
+  .bar-val { min-width: 40px; text-align: right; font-weight: 600; font-size: 11px; }
+
+  /* Stats mini table */
+  .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; font-size: 11px; }
+  .stat-lbl { color: var(--grey-txt); } .stat-val { font-weight: 600; text-align: right; }
+  .divider { border: none; border-top: 1px solid var(--grey-med); margin: 10px 0; }
+
+  /* AI insight inside card */
+  .card-ai { font-size: 11px; color: var(--blue); margin-top: 8px; padding: 6px 10px; background: var(--blue-lt); border-radius: 6px; }
+
+  /* Winner card */
+  .winner-badge { font-size: 10px; font-weight: 600; color: var(--blue); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 10px; }
+  .winner-row { display: flex; gap: 12px; align-items: flex-start; }
+  .avatar { width: 42px; height: 42px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; flex-shrink: 0; background: var(--blue-lt); color: var(--blue); }
+  .stars { color: #BA7517; font-size: 14px; letter-spacing: 2px; margin-top: 3px; }
+  .engage-row { margin-bottom: 8px; }
+  .engage-lbl { font-size: 11px; display: flex; justify-content: space-between; margin-bottom: 3px; }
+  .engage-bar { height: 7px; background: var(--grey-med); border-radius: 4px; overflow: hidden; }
+  .engage-fill { height: 100%; border-radius: 4px; }
+
+  /* Chart containers */
+  .chart-wrap { position: relative; width: 100%; height: 160px; margin-bottom: 6px; }
+
+  /* Footer */
+  .footer { background: var(--navy); border-radius: 10px; padding: 10px 24px; display: flex; justify-content: space-between; align-items: center; margin-top: 14px; flex-wrap: wrap; gap: 6px; }
+  .footer span { font-size: 11px; color: rgba(255,255,255,0.6); }
+
+  @media (max-width: 600px) {
+    .header h1 { font-size: 14px; }
+    .kpi .val { font-size: 18px; }
+  }
+  @media print {
+    body { background: white; }
+    .db { padding: 8px; }
+  }
+</style>
+</head>
+<body>
+<div class="db">
+
+  <!-- HEADER -->
+  <div class="header">
+    <div>
+      <h1>🏥 HRMS Executive Intelligence Dashboard</h1>
+      <p>Leadership View &nbsp;|&nbsp; May 2026 &nbsp;|&nbsp; AI-Enhanced Insights</p>
+    </div>
+    <span class="live">● Live</span>
+  </div>
+
+  <!-- AI PANEL -->
+  <div class="ai-panel">
+    <div class="ai-hdr">AI Insights — Executive Alerts</div>
+    <div class="ai-items">
+      <div class="ai-item"><span class="ai-dot"></span>Attrition up 2% last month — concentrated in Nursing. Estimated turnover cost: PKR 2.4M if trend continues.</div>
+      <div class="ai-item"><span class="ai-dot"></span>Overtime up 12% in Radiology (3 consecutive months) — staff shortage signal. Recommend 2 FTE hire approval.</div>
+      <div class="ai-item"><span class="ai-dot"></span>18% of staff have pending mandatory training — JCIA compliance risk before June 15 deadline.</div>
+      <div class="ai-item"><span class="ai-dot"></span>Approval cycle adding avg 5 days to time-to-hire. 3 critical roles at further delay risk.</div>
+      <div class="ai-item"><span class="ai-dot"></span>Low benefits utilization in Admin (41%) — awareness gap, not disengagement. Session recommended.</div>
+    </div>
+  </div>
+
+  <!-- KPI ROW -->
+  <div class="sec-lbl">Executive Summary</div>
+  <div class="kpi-row">
+    <div class="kpi">
+      <div class="icon">👥</div>
+      <div class="lbl">Total Workforce</div>
+      <div class="val">1,248</div>
+      <div class="sub"><span class="dot d-g"></span><span class="t-up">Stable &nbsp;+34 this month</span></div>
+    </div>
+    <div class="kpi">
+      <div class="icon">📉</div>
+      <div class="lbl">Attrition Rate</div>
+      <div class="val">6.2%</div>
+      <div class="sub"><span class="dot d-r"></span><span class="t-dn">Up 2% — Nursing at risk</span></div>
+    </div>
+    <div class="kpi">
+      <div class="icon">⏱️</div>
+      <div class="lbl">Time to Hire</div>
+      <div class="val">28d</div>
+      <div class="sub"><span class="dot d-r"></span><span class="t-dn">5-day approval delay</span></div>
+    </div>
+    <div class="kpi">
+      <div class="icon">💰</div>
+      <div class="lbl">Payroll vs Budget</div>
+      <div class="val">102%</div>
+      <div class="sub"><span class="dot d-r"></span><span class="t-dn">OT overrun — PKR 82K</span></div>
+    </div>
+    <div class="kpi">
+      <div class="icon">📊</div>
+      <div class="lbl">Attendance</div>
+      <div class="val">93.4%</div>
+      <div class="sub"><span class="dot d-a"></span><span class="t-neu">OPD late pattern</span></div>
+    </div>
+    <div class="kpi">
+      <div class="icon">🎯</div>
+      <div class="lbl">Training Done</div>
+      <div class="val">82%</div>
+      <div class="sub"><span class="dot d-r"></span><span class="t-dn">18% compliance risk</span></div>
+    </div>
+  </div>
+
+  <!-- KEY RISKS -->
+  <div class="sec-lbl">🚨 Key Risks + Immediate Actions</div>
+  <div class="risk-panel">
+    <div class="risk-hdr">Action Required — Leadership Decisions</div>
+    <div class="risk-item">
+      <span class="risk-badge rb-red">HIGH</span>
+      <div><div class="risk-text">High attrition in Nursing (8.4%) — above organisational threshold</div><div class="risk-action">→ Fast-track recruitment + exit interview analysis this week</div></div>
+    </div>
+    <div class="risk-item">
+      <span class="risk-badge rb-red">HIGH</span>
+      <div><div class="risk-text">Training compliance at 82% — JCIA audit deadline June 15, 2026</div><div class="risk-action">→ Mandate completion for all 224 pending staff by June 10</div></div>
+    </div>
+    <div class="risk-item">
+      <span class="risk-badge rb-amber">MEDIUM</span>
+      <div><div class="risk-text">Radiology overtime +12% — 3 consecutive months of overrun</div><div class="risk-action">→ Approve 2 FTE requisitions in Radiology this month</div></div>
+    </div>
+    <div class="risk-item">
+      <span class="risk-badge rb-amber">MEDIUM</span>
+      <div><div class="risk-text">OPD late arrivals — recurring Sunday & Monday pattern identified</div><div class="risk-action">→ Shift schedule review with OPD manager by end of week</div></div>
+    </div>
+    <div class="risk-item">
+      <span class="risk-badge rb-green">MONITOR</span>
+      <div><div class="risk-text">Benefits utilization low in Admin (41%) — not enrolled</div><div class="risk-action">→ HR to run awareness session in June benefits window</div></div>
+    </div>
+  </div>
+
+  <!-- RECRUITMENT + PAYROLL -->
+  <div class="sec-lbl">Module Intelligence</div>
+  <div class="two-col">
+
+    <div class="card">
+      <div class="card-hdr"><span class="card-title">📋 Recruitment Intelligence</span><span class="pill p-amber">87 open roles</span></div>
+      <div class="bar-row"><span class="bar-lbl">Applied</span><div class="bar-wrap"><div class="bar-fill" style="width:100%;background:var(--blue-mid)"></div></div><span class="bar-val">342</span></div>
+      <div class="bar-row"><span class="bar-lbl">Screened</span><div class="bar-wrap"><div class="bar-fill" style="width:70%;background:var(--blue-mid)"></div></div><span class="bar-val">238</span></div>
+      <div class="bar-row"><span class="bar-lbl">Interviewed</span><div class="bar-wrap"><div class="bar-fill" style="width:38%;background:var(--green-mid)"></div></div><span class="bar-val">131</span></div>
+      <div class="bar-row"><span class="bar-lbl">Offered</span><div class="bar-wrap"><div class="bar-fill" style="width:18%;background:var(--green-mid)"></div></div><span class="bar-val">61</span></div>
+      <div class="bar-row"><span class="bar-lbl">Hired</span><div class="bar-wrap"><div class="bar-fill" style="width:10%;background:var(--green)"></div></div><span class="bar-val">34</span></div>
+      <div class="divider"></div>
+      <div class="stat-grid">
+        <span class="stat-lbl">Offer acceptance</span><span class="stat-val">73%</span>
+        <span class="stat-lbl">Cost per hire</span><span class="stat-val">PKR 218K</span>
+        <span class="stat-lbl">Avg time to hire</span><span class="stat-val" style="color:var(--red)">28 days</span>
+        <span class="stat-lbl">Critical roles</span><span class="stat-val" style="color:var(--red)">32</span>
+      </div>
+      <div class="card-ai">AI: Approval bottleneck adding avg 5 days. 3 critical roles at further delay risk.</div>
+    </div>
+
+    <div class="card">
+      <div class="card-hdr"><span class="card-title">💰 Payroll & Cost Control</span><span class="pill p-red">2% over budget</span></div>
+      <div class="chart-wrap"><canvas id="payChart" aria-label="Budget vs actual payroll trend"></canvas></div>
+      <div class="divider"></div>
+      <div class="bar-row"><span class="bar-lbl">Base salary</span><div class="bar-wrap"><div class="bar-fill" style="width:77%;background:var(--purple)"></div></div><span class="bar-val">77%</span></div>
+      <div class="bar-row"><span class="bar-lbl">Overtime</span><div class="bar-wrap"><div class="bar-fill" style="width:12%;background:var(--red-mid)"></div></div><span class="bar-val" style="color:var(--red)">12% ↑</span></div>
+      <div class="bar-row"><span class="bar-lbl">Allowances</span><div class="bar-wrap"><div class="bar-fill" style="width:11%;background:#7F77DD"></div></div><span class="bar-val">11%</span></div>
+      <div class="stat-grid" style="margin-top:8px">
+        <span class="stat-lbl">Total payroll</span><span class="stat-val">PKR 41.2M</span>
+        <span class="stat-lbl">Cost / employee</span><span class="stat-val">PKR 33K</span>
+      </div>
+      <div class="card-ai">AI: Radiology OT driving cost variance. Headcount gap — not a salary issue.</div>
+    </div>
+
+  </div>
+
+  <!-- ATTENDANCE + TRAINING -->
+  <div class="two-col">
+
+    <div class="card">
+      <div class="card-hdr"><span class="card-title">📊 Attendance & Productivity</span><span class="pill p-blue">93.4% avg</span></div>
+      <div class="chart-wrap"><canvas id="attChart" aria-label="Daily attendance rate May 2026"></canvas></div>
+      <div class="divider"></div>
+      <div class="bar-row"><span class="bar-lbl">OPD</span><div class="bar-wrap"><div class="bar-fill" style="width:74%;background:var(--red-mid)"></div></div><span class="bar-val" style="color:var(--red)">7.4%</span></div>
+      <div class="bar-row"><span class="bar-lbl">ICU</span><div class="bar-wrap"><div class="bar-fill" style="width:58%;background:var(--amber-mid)"></div></div><span class="bar-val" style="color:var(--amber)">5.8%</span></div>
+      <div class="bar-row"><span class="bar-lbl">Radiology</span><div class="bar-wrap"><div class="bar-fill" style="width:50%;background:var(--amber-mid)"></div></div><span class="bar-val" style="color:var(--amber)">5.0%</span></div>
+      <div class="bar-row"><span class="bar-lbl">Admin</span><div class="bar-wrap"><div class="bar-fill" style="width:28%;background:var(--green-mid)"></div></div><span class="bar-val">2.8%</span></div>
+      <div class="bar-row"><span class="bar-lbl">Finance</span><div class="bar-wrap"><div class="bar-fill" style="width:18%;background:var(--green)"></div></div><span class="bar-val">1.8%</span></div>
+      <div class="card-ai">AI: OPD Sunday/Monday late arrivals — scheduling pattern, not a motivation issue.</div>
+    </div>
+
+    <div class="card">
+      <div class="card-hdr"><span class="card-title">🎯 Training & Development</span><span class="pill p-red">224 pending — JCIA risk</span></div>
+      <div class="stat-grid" style="margin-bottom:10px">
+        <span class="stat-lbl">Mandatory</span><span class="stat-val">1,248</span>
+        <span class="stat-lbl">Completed</span><span class="stat-val" style="color:var(--green)">1,024</span>
+        <span class="stat-lbl">Pending</span><span class="stat-val" style="color:var(--red)">224</span>
+        <span class="stat-lbl">JCIA deadline</span><span class="stat-val" style="color:var(--red)">Jun 15</span>
+      </div>
+      <div class="divider"></div>
+      <div class="bar-row"><span class="bar-lbl">Compliance</span><div class="bar-wrap"><div class="bar-fill" style="width:91%;background:var(--blue)"></div></div><span class="bar-val">91%</span></div>
+      <div class="bar-row"><span class="bar-lbl">JCIA / Quality</span><div class="bar-wrap"><div class="bar-fill" style="width:84%;background:var(--blue)"></div></div><span class="bar-val">84%</span></div>
+      <div class="bar-row"><span class="bar-lbl">IT Security</span><div class="bar-wrap"><div class="bar-fill" style="width:76%;background:var(--blue-mid)"></div></div><span class="bar-val">76%</span></div>
+      <div class="bar-row"><span class="bar-lbl">BLS / Fire Safety</span><div class="bar-wrap"><div class="bar-fill" style="width:68%;background:var(--amber-mid)"></div></div><span class="bar-val" style="color:var(--amber)">68%</span></div>
+      <div class="bar-row"><span class="bar-lbl">Leadership</span><div class="bar-wrap"><div class="bar-fill" style="width:54%;background:#85B7EB"></div></div><span class="bar-val">54%</span></div>
+      <div class="card-ai">AI: BLS & Fire Safety at 68% — below 70% threshold. JCIA June 15. Escalate now.</div>
+    </div>
+
+  </div>
+
+  <!-- COMP & BEN + EOTQ -->
+  <div class="two-col">
+
+    <div class="card">
+      <div class="card-hdr"><span class="card-title">💼 Compensation & Benefits</span></div>
+      <div class="chart-wrap" style="height:140px"><canvas id="incChart" aria-label="Increment trend 2022-2026"></canvas></div>
+      <div class="divider"></div>
+      <div style="font-size:11px;font-weight:600;color:var(--grey-txt);margin-bottom:8px">Benefits Enrollment</div>
+      <div class="bar-row"><span class="bar-lbl">Medical</span><div class="bar-wrap"><div class="bar-fill" style="width:94%;background:var(--green-mid)"></div></div><span class="bar-val">94%</span></div>
+      <div class="bar-row"><span class="bar-lbl">Life Insurance</span><div class="bar-wrap"><div class="bar-fill" style="width:88%;background:var(--green-mid)"></div></div><span class="bar-val">88%</span></div>
+      <div class="bar-row"><span class="bar-lbl">Admin staff</span><div class="bar-wrap"><div class="bar-fill" style="width:41%;background:var(--red-mid)"></div></div><span class="bar-val" style="color:var(--red)">41%</span></div>
+      <div class="divider"></div>
+      <div class="stat-grid">
+        <span class="stat-lbl">Reviews due</span><span class="stat-val">214</span>
+        <span class="stat-lbl">Completed</span><span class="stat-val" style="color:var(--green)">178</span>
+        <span class="stat-lbl">Pending</span><span class="stat-val" style="color:var(--amber)">36</span>
+        <span class="stat-lbl">Avg increment</span><span class="stat-val">8.2%</span>
+      </div>
+      <div class="card-ai">AI: Admin benefits utilization 41% — awareness gap. HR session recommended.</div>
+    </div>
+
+    <div class="card" style="border:1.5px solid #85B7EB">
+      <div class="winner-badge">🏆 Employee of the Quarter — Q2 2026</div>
+      <div class="winner-row">
+        <div class="avatar">NZ</div>
+        <div>
+          <div style="font-size:15px;font-weight:700;color:var(--navy)">Nadia Zehra</div>
+          <div style="font-size:12px;color:var(--grey-txt)">HR Business Partner</div>
+          <div class="stars">★★★★★</div>
+          <div style="font-size:11px;color:var(--grey-txt);margin-top:4px">Nominated by 3 dept heads for exceptional onboarding process redesign & JCIA documentation excellence.</div>
+        </div>
+      </div>
+      <div class="divider"></div>
+      <div style="font-size:11px;font-weight:600;color:var(--grey-txt);margin-bottom:8px">Dept Engagement Index</div>
+      <div class="engage-row">
+        <div class="engage-lbl"><span>HR & IT (with recognition)</span><span style="font-weight:600;color:var(--green)">87%</span></div>
+        <div class="engage-bar"><div class="engage-fill" style="width:87%;background:var(--green-mid)"></div></div>
+      </div>
+      <div class="engage-row">
+        <div class="engage-lbl"><span>Finance & Admin</span><span style="font-weight:600;color:var(--amber)">62%</span></div>
+        <div class="engage-bar"><div class="engage-fill" style="width:62%;background:var(--amber-mid)"></div></div>
+      </div>
+      <div class="engage-row">
+        <div class="engage-lbl"><span>Nursing (no program)</span><span style="font-weight:600;color:var(--red)">44%</span></div>
+        <div class="engage-bar"><div class="engage-fill" style="width:44%;background:var(--red-mid)"></div></div>
+      </div>
+      <div class="divider"></div>
+      <div class="stat-grid">
+        <span class="stat-lbl">Total nominations</span><span class="stat-val">48</span>
+        <span class="stat-lbl">Participation rate</span><span class="stat-val" style="color:var(--green)">89%</span>
+        <span class="stat-lbl">Depts participated</span><span class="stat-val">11 / 12</span>
+        <span class="stat-lbl">Votes cast</span><span class="stat-val">312</span>
+      </div>
+      <div class="card-ai">AI: Recognition programs drive 43% higher engagement. Nursing urgently needs a program.</div>
+    </div>
+
+  </div>
+
+  <!-- FOOTER -->
+  <div class="footer">
+    <span>CONFIDENTIAL — For Leadership Use Only</span>
+    <span>HRMS Executive Intelligence Dashboard &nbsp;|&nbsp; May 2026 &nbsp;|&nbsp; AI-Enhanced</span>
+    <span>Indus Hospital & Health Network</span>
+  </div>
+
+</div>
+
+<script>
+const gc = 'rgba(0,0,0,0.06)', tc = '#999';
+
+new Chart(document.getElementById('payChart'), {
+  type: 'line',
+  data: {
+    labels: ['Jan','Feb','Mar','Apr','May'],
+    datasets: [
+      { label:'Actual', data:[38.2,39.1,40.0,41.0,41.2], borderColor:'#E24B4A', borderWidth:2.5, pointRadius:4, pointBackgroundColor:'#E24B4A', fill:false, tension:0.3 },
+      { label:'Budget', data:[38.5,38.5,39.2,39.2,40.4], borderColor:'#1D9E75', borderWidth:2, borderDash:[5,4], pointRadius:3, pointBackgroundColor:'#1D9E75', fill:false, tension:0.3 }
+    ]
+  },
+  options: {
+    responsive:true, maintainAspectRatio:false,
+    plugins:{ legend:{ display:true, position:'top', labels:{ font:{size:10}, boxWidth:12, padding:8 } } },
+    scales:{
+      x:{ grid:{display:false}, ticks:{color:tc,font:{size:10}} },
+      y:{ grid:{color:gc}, ticks:{color:tc,font:{size:10},callback:v=>'PKR '+v+'M'}, min:36,max:44 }
+    }
+  }
+});
+
+new Chart(document.getElementById('attChart'), {
+  type: 'line',
+  data: {
+    labels: ['1','5','8','11','14','17','20','23','26','29'],
+    datasets: [{ label:'Attendance %', data:[94,93,96,93,91,95,92,95,93,96], borderColor:'#1D9E75', borderWidth:2.5, pointRadius:3, pointBackgroundColor:'#1D9E75', backgroundColor:'rgba(29,158,117,0.07)', fill:true, tension:0.4 }]
+  },
+  options: {
+    responsive:true, maintainAspectRatio:false,
+    plugins:{ legend:{ display:false } },
+    scales:{
+      x:{ grid:{display:false}, ticks:{color:tc,font:{size:10}} },
+      y:{ grid:{color:gc}, ticks:{color:tc,font:{size:10},callback:v=>v+'%'}, min:88,max:100 }
+    }
+  }
+});
+
+new Chart(document.getElementById('incChart'), {
+  type: 'line',
+  data: {
+    labels: ['2022','2023','2024','2025','2026'],
+    datasets: [{ label:'Avg Increment %', data:[5.0,5.8,6.5,7.2,8.2], borderColor:'#534AB7', borderWidth:2.5, pointRadius:4, pointBackgroundColor:'#534AB7', backgroundColor:'rgba(83,74,183,0.07)', fill:true, tension:0.3 }]
+  },
+  options: {
+    responsive:true, maintainAspectRatio:false,
+    plugins:{ legend:{ display:false } },
+    scales:{
+      x:{ grid:{display:false}, ticks:{color:tc,font:{size:10}} },
+      y:{ grid:{color:gc}, ticks:{color:tc,font:{size:10},callback:v=>v+'%'}, min:3,max:10 }
+    }
+  }
+});
+</script>
+</body>
+</html>
